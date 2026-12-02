@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Опросник «Проявления буллинга у студентов»</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            },
+            colors: {
+              brand: {
+                50: '#eef2ff',
+                100: '#e0e7ff',
+                200: '#c7d2fe',
+                300: '#a5b4fc',
+                400: '#818cf8',
+                500: '#6366f1',
+                600: '#4f46e5',
+                700: '#4338ca',
+                800: '#3730a3',
+                900: '#312e81',
+              }
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .touch-btn {
+      touch-action: manipulation;
+    }
+    .fade-in {
+      animation: fadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .option-card {
+      transition: all 0.15s ease;
+    }
+    .option-card:active {
+      transform: scale(0.985);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .fixed-bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      main {
+        padding-bottom: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-brand-100 selection:text-brand-900">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 -translate-y-2 max-w-[92vw]">
+    <div id="toast-inner" class="flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-sm font-medium bg-slate-900 text-white border-slate-800">
+      <span id="toast-text"></span>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200 fade-in">
+      <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </div>
+      <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-1.5">Начать опрос заново?</h3>
+      <p id="modal-desc" class="text-sm text-slate-600 leading-relaxed mb-6">Все текущие ответы будут очищены.</p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button id="modal-cancel-btn" type="button" class="touch-btn px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Отмена</button>
+        <button id="modal-confirm-btn" type="button" class="touch-btn px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 transition">Да, сбросить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Area (padded at bottom so fixed control bar never covers content) -->
+  <main class="max-w-3xl mx-auto px-3 sm:px-6 pt-3 sm:pt-8 pb-28 sm:pb-28">
+
+    <!-- ==================== VIEW 1: INTRO ==================== -->
+    <section id="view-intro" class="fade-in">
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <!-- Hero Banner: Title Only -->
+        <div class="bg-gradient-to-br from-brand-600 via-indigo-600 to-slate-800 px-5 py-6 sm:px-9 sm:py-9 text-white relative overflow-hidden">
+          <div class="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+          <div class="absolute -left-10 -bottom-16 w-40 h-40 rounded-full bg-indigo-400/20 blur-2xl pointer-events-none"></div>
+          <h1 class="relative text-xl sm:text-3xl font-extrabold tracking-tight leading-snug">
+            Опросник «Проявления буллинга у студентов»
+          </h1>
+        </div>
+
+        <!-- Body: Instruction + Answer Scale -->
+        <div class="p-4 sm:p-8 space-y-4 sm:space-y-6">
+          <!-- Instruction Box -->
+          <div class="bg-brand-50/70 border border-brand-100 rounded-2xl p-3.5 sm:p-5">
+            <div class="flex items-center gap-2 mb-1.5">
+              <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center shrink-0">
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+              </div>
+              <h2 class="text-xs sm:text-sm font-bold text-slate-900">Инструкция к опроснику</h2>
+            </div>
+            <p class="text-[13px] sm:text-sm text-slate-700 leading-snug sm:leading-relaxed">
+              Вспомните ситуации, которые вы непосредственно наблюдали среди студентов своего университета за последние шесть месяцев. Оцените, как часто происходили описанные события. Не учитывайте ситуации, о которых вы знаете только по слухам.
+            </p>
+          </div>
+
+          <!-- Answer Scale Preview -->
+          <div>
+            <h3 class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 sm:mb-3">Варианты ответов</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+              <div class="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-200 bg-slate-50/60">
+                <div class="text-base sm:text-lg font-extrabold text-emerald-600 leading-none mb-1">0</div>
+                <div class="text-xs sm:text-sm font-medium text-slate-700 leading-tight">Никогда</div>
+              </div>
+              <div class="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-200 bg-slate-50/60">
+                <div class="text-base sm:text-lg font-extrabold text-amber-600 leading-none mb-1">1</div>
+                <div class="text-xs sm:text-sm font-medium text-slate-700 leading-tight">Один-два раза</div>
+              </div>
+              <div class="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-200 bg-slate-50/60">
+                <div class="text-base sm:text-lg font-extrabold text-orange-600 leading-none mb-1">2</div>
+                <div class="text-xs sm:text-sm font-medium text-slate-700 leading-tight">Один раз в месяц</div>
+              </div>
+              <div class="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl border border-slate-200 bg-slate-50/60">
+                <div class="text-base sm:text-lg font-extrabold text-rose-600 leading-none mb-1">3</div>
+                <div class="text-xs sm:text-sm font-medium text-slate-700 leading-tight">Один раз в неделю или чаще</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: SURVEY ==================== -->
+    <section id="view-survey" class="hidden fade-in space-y-4">
+      <!-- Sticky Top Progress Bar -->
+      <div class="sticky top-2 z-30 bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200/90 px-3.5 py-2.5 flex items-center gap-3 shadow-sm">
+        <button id="survey-home-btn" type="button" class="touch-btn p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition shrink-0" title="На стартовую">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+        </button>
+        <div class="flex-1">
+          <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div id="survey-progress-bar" class="h-full bg-brand-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <span id="survey-progress-text" class="text-xs font-semibold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full whitespace-nowrap">0 / 30</span>
+        <button id="survey-reset-btn" type="button" class="touch-btn p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition shrink-0" title="Сбросить ответы">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+      </div>
+
+      <!-- Mode Switcher & Auto-advance -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <div class="inline-flex p-1 rounded-xl bg-slate-200/70">
+          <button id="mode-step-btn" type="button" class="touch-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">
+            По одному
+          </button>
+          <button id="mode-list-btn" type="button" class="touch-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+            Все 30 вопросов
+          </button>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
+          <input id="auto-advance-toggle" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+          <span>Автопереход</span>
+        </label>
+      </div>
+
+      <!-- STEP-BY-STEP MODE -->
+      <div id="survey-step-container" class="space-y-3.5">
+        <!-- Question Number Strip -->
+        <div id="question-dots" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1"></div>
+
+        <!-- Active Question Card -->
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5 sm:p-8">
+          <div class="flex items-center justify-between gap-2 mb-3.5">
+            <span id="step-q-badge" class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 bg-brand-50 px-3 py-1 rounded-full">
+              Вопрос 1 из 30
+            </span>
+            <span class="text-xs text-slate-400">За последние 6 мес.</span>
+          </div>
+
+          <h2 id="step-q-text" class="text-base sm:text-xl font-bold text-slate-900 leading-snug mb-5 min-h-[3.25rem]">
+            <!-- Populated by JS -->
+          </h2>
+
+          <div id="step-options" class="grid grid-cols-1 gap-2.5 sm:gap-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- LIST MODE (ALL 30 QUESTIONS) -->
+      <div id="survey-list-container" class="hidden space-y-3">
+        <div id="all-questions-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: RESULTS ==================== -->
+    <section id="view-results" class="hidden fade-in space-y-4 sm:space-y-5">
+      <!-- Colorful Overall Level & Score Card -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div id="result-hero-bg" class="px-5 py-6 sm:px-8 sm:py-8 bg-gradient-to-br from-slate-900 via-indigo-950 to-brand-900 text-white">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-2 max-w-xl">
+              <div class="text-xs font-semibold uppercase tracking-wider text-white/80" id="result-date-label"></div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight" id="overall-level-title">
+                <!-- Populated by JS -->
+              </h2>
+              <p class="text-xs sm:text-sm text-white/90 leading-relaxed" id="overall-level-desc">
+                <!-- Populated by JS -->
+              </p>
+            </div>
+
+            <!-- Total Score Badge -->
+            <div class="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 bg-white/15 backdrop-blur-sm rounded-2xl px-5 py-3.5 border border-white/20 shrink-0">
+              <div class="text-[11px] uppercase tracking-wider text-white/85 font-semibold">Общий балл</div>
+              <div class="flex items-baseline gap-1">
+                <span id="overall-score-num" class="text-3xl sm:text-4xl font-extrabold tracking-tight">0</span>
+                <span class="text-sm sm:text-base text-white/80 font-semibold">/ 90</span>
+              </div>
+              <div id="overall-score-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/20 text-white"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clean 5-Scale Score List -->
+        <div class="p-4 sm:p-7">
+          <div class="mb-3.5">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Результаты по шкалам</h3>
+          </div>
+          <div id="scales-bars-container" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FIXED BOTTOM CONTROL BAR (NEVER SCROLLS) ==================== -->
+  <div id="fixed-controls" class="no-print fixed-bottom-bar bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] px-3 sm:px-6 pt-3">
+    <div class="max-w-3xl mx-auto">
+
+      <!-- Controls for VIEW 1: INTRO -->
+      <div id="controls-intro" class="flex items-center gap-2.5">
+        <button id="start-survey-btn" type="button" class="touch-btn w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-base shadow-md shadow-brand-600/20 transition">
+          <span id="start-btn-label">Начать опрос</span>
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <!-- Controls for VIEW 2: SURVEY (STEP MODE) -->
+      <div id="controls-survey-step" class="hidden items-center gap-2.5">
+        <button id="prev-q-btn" type="button" class="touch-btn inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition disabled:opacity-40 disabled:pointer-events-none">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          <span>Назад</span>
+        </button>
+        <button id="next-q-btn" type="button" class="touch-btn flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-md shadow-brand-600/20 transition">
+          <span id="next-q-label">Далее</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <!-- Controls for VIEW 2: SURVEY (LIST MODE) -->
+      <div id="controls-survey-list" class="hidden items-center gap-2.5">
+        <button id="list-finish-btn" type="button" class="touch-btn w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-base shadow-md shadow-brand-600/20 transition">
+          <span>Показать результат</span>
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <!-- Controls for VIEW 3: RESULTS -->
+      <div id="controls-results" class="hidden items-center gap-2">
+        <button id="download-pdf-btn" type="button" class="touch-btn flex-1 inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-md shadow-brand-600/20 transition">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span id="pdf-btn-text">Сохранить PDF</span>
+        </button>
+        <button id="edit-answers-btn" type="button" class="touch-btn inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition" title="Изменить ответы">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+          <span class="hidden sm:inline">Ответы</span>
+        </button>
+        <button id="retake-btn" type="button" class="touch-btn inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition" title="Новый опрос">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>Заново</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Hidden Offscreen Container for Clean A4 PDF Generation -->
+  <div id="pdf-render-host" style="position: fixed; left: -9999px; top: 0; width: 794px; background: #ffffff; z-index: -1;"></div>
+
+  <script>
+    // =========================================================================
+    // DATA: Exact verbatim statements & scales from "Опросник 1.docx"
+    // =========================================================================
+    const OPTIONS = [
+      { value: 0, label: 'Никогда', short: 'Никогда' },
+      { value: 1, label: 'Один-два раза', short: '1–2 раза' },
+      { value: 2, label: 'Один раз в месяц', short: 'Раз в месяц' },
+      { value: 3, label: 'Один раз в неделю или чаще', short: 'Раз в нед. и чаще' },
+    ];
+
+    const SCALES = [
+      { id: 'verbal', num: 1, name: 'Вербальный буллинг', rangeText: '1–6', max: 18, itemIds: [1, 2, 3, 4, 5, 6], color: '#6366f1' },
+      { id: 'social', num: 2, name: 'Социальный буллинг', rangeText: '7–12', max: 18, itemIds: [7, 8, 9, 10, 11, 12], color: '#0ea5e9' },
+      { id: 'psychological', num: 3, name: 'Психологическое давление', rangeText: '13–18', max: 18, itemIds: [13, 14, 15, 16, 17, 18], color: '#f59e0b' },
+      { id: 'cyber', num: 4, name: 'Кибербуллинг', rangeText: '19–24', max: 18, itemIds: [19, 20, 21, 22, 23, 24], color: '#8b5cf6' },
+      { id: 'physical', num: 5, name: 'Физический буллинг', rangeText: '25–30', max: 18, itemIds: [25, 26, 27, 28, 29, 30], color: '#f43f5e' }
+    ];
+
+    const QUESTIONS = [
+      { id: 1, scaleId: 'verbal', text: 'Одного и того же студента часто высмеивали перед другими студентами' },
+      { id: 2, scaleId: 'verbal', text: 'В адрес конкретного студента регулярно звучали унизительные прозвища' },
+      { id: 3, scaleId: 'verbal', text: 'Несколько студентов повторяющимися оскорблениями унижали одного человека' },
+      { id: 4, scaleId: 'verbal', text: 'Студента систематически высмеивали из-за его внешности или индивидуальных особенностей' },
+      { id: 5, scaleId: 'verbal', text: 'Другие студенты продолжали унизительные шутки, несмотря на просьбы прекратить их' },
+      { id: 6, scaleId: 'verbal', text: 'В студенческой группе одного человека многократно публично оскорбляли' },
+
+      { id: 7, scaleId: 'social', text: 'Одного и того же студента намеренно исключали из совместной деятельности, чтобы причинить ему неприятности' },
+      { id: 8, scaleId: 'social', text: 'Студенты неоднократно организовывали бойкот конкретному человеку' },
+      { id: 9, scaleId: 'social', text: 'О студенте регулярно распространяли слухи, направленные на ухудшение его репутации' },
+      { id: 10, scaleId: 'social', text: 'Несколько студентов договаривались не общаться с определенным человеком' },
+      { id: 11, scaleId: 'social', text: 'Отдельного студента специально оставляли без необходимой информации о совместной учебной деятельности, чтобы причинить ему вред' },
+      { id: 12, scaleId: 'social', text: 'Других студентов убеждали прекратить общение с конкретным человеком' },
+
+      { id: 13, scaleId: 'psychological', text: 'Некоторые студенты использовали свое влияние в группе для запугивания другого человека' },
+      { id: 14, scaleId: 'psychological', text: 'Студенту много раз угрожали неприятными последствиями, если он не подчинится требованиям других' },
+      { id: 15, scaleId: 'psychological', text: 'Несколько студентов оказывали психологическое давление на одного человека' },
+      { id: 16, scaleId: 'psychological', text: 'Студента принуждали выполнять требования других под угрозой унижения' },
+      { id: 17, scaleId: 'psychological', text: 'Негативные действия продолжались, хотя студенту было трудно защитить себя' },
+      { id: 18, scaleId: 'psychological', text: 'Студенты использовали превосходство в численности или положении для систематического давления на другого человека' },
+
+      { id: 19, scaleId: 'cyber', text: 'В студенческих чатах много раз публиковали оскорбления в адрес одного человека' },
+      { id: 20, scaleId: 'cyber', text: 'В социальных сетях систематически распространяли унизительные сообщения о конкретном студенте' },
+      { id: 21, scaleId: 'cyber', text: 'Личную переписку студента публиковали без его согласия с целью унижения' },
+      { id: 22, scaleId: 'cyber', text: 'Фотографии или видеозаписи студента распространяли с целью высмеивания' },
+      { id: 23, scaleId: 'cyber', text: 'В социальных сетях несколько человек неоднократно участвовали в обсуждении одного студента' },
+      { id: 24, scaleId: 'cyber', text: 'Студент получал повторяющиеся сообщения с угрозами или запугиванием' },
+
+      { id: 25, scaleId: 'physical', text: 'Одного и того же студента неоднократно толкали или применяли к нему физическую силу с целью запугивания' },
+      { id: 26, scaleId: 'physical', text: 'Студента специально удерживали или препятствовали его передвижению, чтобы унизить или напугать' },
+      { id: 27, scaleId: 'physical', text: 'У студента отбирали или портили личные вещи с целью причинения вреда' },
+      { id: 28, scaleId: 'physical', text: 'Несколько студентов использовали физическое превосходство для давления на одного человека' },
+      { id: 29, scaleId: 'physical', text: 'Студенту часто угрожали физической расправой' },
+      { id: 30, scaleId: 'physical', text: 'Студента принуждали выполнять действия против его воли с применением физического давления' }
+    ];
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const STORAGE_KEY = 'oprosnik_bullying_v2_state';
+    const state = {
+      view: 'intro', // 'intro' | 'survey' | 'results'
+      mode: 'step',  // 'step' | 'list'
+      currentIndex: 0,
+      answers: {},
+      autoAdvance: true,
+      completedAt: null
+    };
+
+    let toastTimer = null;
+    let autoAdvanceTimer = null;
+    let pendingModalAction = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          answers: state.answers,
+          currentIndex: state.currentIndex,
+          mode: state.mode,
+          autoAdvance: state.autoAdvance,
+          completedAt: state.completedAt
+        }));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.answers && typeof parsed.answers === 'object') state.answers = parsed.answers;
+          if (typeof parsed.currentIndex === 'number') state.currentIndex = Math.max(0, Math.min(QUESTIONS.length - 1, parsed.currentIndex));
+          if (parsed.mode === 'step' || parsed.mode === 'list') state.mode = parsed.mode;
+          if (typeof parsed.autoAdvance === 'boolean') state.autoAdvance = parsed.autoAdvance;
+          if (parsed.completedAt) state.completedAt = parsed.completedAt;
+        }
+      } catch (e) {}
+    }
+
+    function clearSavedState() {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    }
+
+    // =========================================================================
+    // SCORING & LEVEL COLOR THEMES
+    // =========================================================================
+    function getAnsweredCount() {
+      return Object.keys(state.answers).filter(k => state.answers[k] !== undefined && state.answers[k] !== null).length;
+    }
+
+    function getFirstUnansweredIndex() {
+      return QUESTIONS.findIndex(q => state.answers[q.id] === undefined);
+    }
+
+    function getScaleLevel(score) {
+      if (score === 0) return { label: 'Не выявлено', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', hex: '#10b981' };
+      if (score <= 5) return { label: 'Низкий', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200', hex: '#0ea5e9' };
+      if (score <= 11) return { label: 'Умеренный', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200', hex: '#f59e0b' };
+      return { label: 'Высокий', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200', hex: '#f43f5e' };
+    }
+
+    function getOverallLevel(total) {
+      if (total === 0) {
+        return {
+          title: 'Проявления не выявлены',
+          desc: 'За последние шесть месяцев ситуации буллинга среди студентов не отмечались.',
+          gradient: 'from-emerald-600 via-teal-700 to-emerald-900',
+          pdfBg: 'linear-gradient(135deg, #059669 0%, #0f766e 100%)',
+          badgeText: 'Благополучный фон'
+        };
+      }
+      if (total <= 18) {
+        return {
+          title: 'Низкий уровень',
+          desc: 'Отмечаются отдельные единичные эпизоды. Рекомендуется профилактическое внимание к климату в группе.',
+          gradient: 'from-sky-600 via-indigo-700 to-slate-900',
+          pdfBg: 'linear-gradient(135deg, #0284c7 0%, #4338ca 100%)',
+          badgeText: 'Низкий'
+        };
+      }
+      if (total <= 45) {
+        return {
+          title: 'Умеренный уровень',
+          desc: 'Наблюдаются повторяющиеся эпизоды по одной или нескольким шкалам. Стоит обратить внимание на ведущие формы проявлений.',
+          gradient: 'from-amber-500 via-orange-600 to-amber-800',
+          pdfBg: 'linear-gradient(135deg, #d97706 0%, #ea580c 100%)',
+          badgeText: 'Умеренный'
+        };
+      }
+      if (total <= 67) {
+        return {
+          title: 'Повышенный уровень',
+          desc: 'Фиксируется регулярное проявление буллинга. Рекомендуется целевая профилактическая и коррекционная работа.',
+          gradient: 'from-orange-600 via-rose-700 to-rose-950',
+          pdfBg: 'linear-gradient(135deg, #ea580c 0%, #be123c 100%)',
+          badgeText: 'Повышенный'
+        };
+      }
+      return {
+        title: 'Высокий уровень',
+        desc: 'Отмечается систематический и выраженный характер буллинга. Требуется незамедлительное внимание психолога и администрации.',
+        gradient: 'from-rose-600 via-red-700 to-red-950',
+        pdfBg: 'linear-gradient(135deg, #e11d48 0%, #991b1b 100%)',
+        badgeText: 'Высокий'
+      };
+    }
+
+    function computeResults() {
+      const scaleResults = SCALES.map(scale => {
+        const score = scale.itemIds.reduce((sum, id) => sum + (state.answers[id] ?? 0), 0);
+        const pct = Math.round((score / scale.max) * 100);
+        const level = getScaleLevel(score);
+        return { ...scale, score, pct, level };
+      });
+      const totalScore = scaleResults.reduce((sum, s) => sum + s.score, 0);
+      return {
+        scaleResults,
+        totalScore,
+        totalPct: Math.round((totalScore / 90) * 100),
+        overall: getOverallLevel(totalScore)
+      };
+    }
+
+    function formatDateRu(isoStr) {
+      const d = isoStr ? new Date(isoStr) : new Date();
+      return d.toLocaleDateString('ru-RU', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // TOAST & MODAL
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toast-inner');
+      document.getElementById('toast-text').textContent = message;
+
+      if (type === 'success') {
+        inner.className = 'flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-sm font-medium bg-emerald-600 text-white border-emerald-500';
+      } else if (type === 'warning') {
+        inner.className = 'flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-sm font-medium bg-amber-600 text-white border-amber-500';
+      } else {
+        inner.className = 'flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-sm font-medium bg-slate-900 text-white border-slate-800';
+      }
+
+      toast.classList.remove('opacity-0', '-translate-y-2', 'pointer-events-none');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2', 'pointer-events-none');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    function openConfirmModal(title, desc, onConfirm) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-desc').textContent = desc;
+      pendingModalAction = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      pendingModalAction = null;
+    }
+
+    // =========================================================================
+    // VIEW SWITCHING & FIXED BOTTOM CONTROLS
+    // =========================================================================
+    function updateFixedControls() {
+      const cIntro = document.getElementById('controls-intro');
+      const cStep = document.getElementById('controls-survey-step');
+      const cList = document.getElementById('controls-survey-list');
+      const cRes = document.getElementById('controls-results');
+
+      const toggleFlex = (el, show) => {
+        el.classList.toggle('hidden', !show);
+        el.classList.toggle('flex', show);
+      };
+
+      toggleFlex(cIntro, state.view === 'intro');
+      toggleFlex(cStep, state.view === 'survey' && state.mode === 'step');
+      toggleFlex(cList, state.view === 'survey' && state.mode === 'list');
+      toggleFlex(cRes, state.view === 'results');
+    }
+
+    function setView(viewName) {
+      state.view = viewName;
+      document.getElementById('view-intro').classList.toggle('hidden', viewName !== 'intro');
+      document.getElementById('view-survey').classList.toggle('hidden', viewName !== 'survey');
+      document.getElementById('view-results').classList.toggle('hidden', viewName !== 'results');
+
+      if (viewName === 'intro') {
+        updateIntroResumeState();
+      } else if (viewName === 'survey') {
+        renderSurvey();
+      } else if (viewName === 'results') {
+        renderResults();
+      }
+
+      updateFixedControls();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateIntroResumeState() {
+      const answered = getAnsweredCount();
+      const label = document.getElementById('start-btn-label');
+      if (answered > 0 && answered < QUESTIONS.length) {
+        label.textContent = `Продолжить опрос (${answered} из 30)`;
+      } else if (answered === QUESTIONS.length) {
+        label.textContent = 'Посмотреть результат';
+      } else {
+        label.textContent = 'Начать опрос';
+      }
+    }
+
+    function updateProgressUI() {
+      const answered = getAnsweredCount();
+      const pct = Math.round((answered / QUESTIONS.length) * 100);
+      document.getElementById('survey-progress-bar').style.width = `${pct}%`;
+      document.getElementById('survey-progress-text').textContent = `${answered} / ${QUESTIONS.length}`;
+    }
+
+    // =========================================================================
+    // SURVEY RENDERING
+    // =========================================================================
+    function renderSurvey() {
+      updateProgressUI();
+      document.getElementById('auto-advance-toggle').checked = state.autoAdvance;
+
+      const isStep = state.mode === 'step';
+      document.getElementById('survey-step-container').classList.toggle('hidden', !isStep);
+      document.getElementById('survey-list-container').classList.toggle('hidden', isStep);
+
+      const stepBtn = document.getElementById('mode-step-btn');
+      const listBtn = document.getElementById('mode-list-btn');
+      if (isStep) {
+        stepBtn.className = 'touch-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm';
+        listBtn.className = 'touch-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+        renderStepQuestion();
+      } else {
+        listBtn.className = 'touch-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm';
+        stepBtn.className = 'touch-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+        renderAllQuestionsList();
+      }
+      updateFixedControls();
+    }
+
+    function renderStepQuestion() {
+      const q = QUESTIONS[state.currentIndex];
+      const selectedVal = state.answers[q.id];
+
+      const dotsEl = document.getElementById('question-dots');
+      dotsEl.innerHTML = QUESTIONS.map((item, idx) => {
+        const isCurrent = idx === state.currentIndex;
+        const isAnswered = state.answers[item.id] !== undefined;
+        let cls = 'w-7 h-7 rounded-lg text-[11px] font-bold shrink-0 transition flex items-center justify-center touch-btn ';
+        if (isCurrent) {
+          cls += 'bg-brand-600 text-white shadow-sm ring-2 ring-brand-200';
+        } else if (isAnswered) {
+          cls += 'bg-brand-50 text-brand-700 border border-brand-200';
+        } else {
+          cls += 'bg-white text-slate-400 border border-slate-200';
+        }
+        return `<button type="button" data-jump-idx="${idx}" class="${cls}" aria-label="Вопрос ${item.id}">${item.id}</button>`;
+      }).join('');
+
+      const activeDot = dotsEl.querySelector(`[data-jump-idx="${state.currentIndex}"]`);
+      if (activeDot) {
+        activeDot.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+
+      document.getElementById('step-q-badge').textContent = `Вопрос ${q.id} из ${QUESTIONS.length}`;
+      document.getElementById('step-q-text').textContent = `${q.id}. ${q.text}`;
+
+      const optionsEl = document.getElementById('step-options');
+      optionsEl.innerHTML = OPTIONS.map(opt => {
+        const isSelected = selectedVal === opt.value;
+        return `
+          <button type="button" data-option-val="${opt.value}" class="option-card touch-btn w-full text-left flex items-center gap-3.5 px-4 py-3.5 sm:px-5 sm:py-4 rounded-2xl border-2 ${
+            isSelected
+              ? 'border-brand-600 bg-brand-50/70 shadow-sm'
+              : 'border-slate-200/90 bg-white hover:border-brand-300 hover:bg-slate-50/70'
+          }">
+            <span class="w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0 ${
+              isSelected ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700'
+            }">${opt.value}</span>
+            <span class="flex-1 text-sm sm:text-base font-semibold ${isSelected ? 'text-brand-950' : 'text-slate-800'}">${opt.label}</span>
+            <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+              isSelected ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300'
+            }">
+              ${isSelected ? '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      const isFirst = state.currentIndex === 0;
+      const isLast = state.currentIndex === QUESTIONS.length - 1;
+      document.getElementById('prev-q-btn').disabled = isFirst;
+      document.getElementById('next-q-label').textContent = isLast ? 'Показать результат' : 'Далее';
+    }
+
+    function renderAllQuestionsList() {
+      const container = document.getElementById('all-questions-list');
+      container.innerHTML = QUESTIONS.map(q => {
+        const selected = state.answers[q.id];
+        return `
+          <div id="list-q-${q.id}" class="bg-white rounded-2xl border ${selected !== undefined ? 'border-brand-200' : 'border-slate-200/80'} p-4 sm:p-5 transition">
+            <div class="flex items-start gap-2.5 mb-3">
+              <span class="w-7 h-7 rounded-lg ${selected !== undefined ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'} text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${q.id}</span>
+              <p class="text-sm sm:text-base font-semibold text-slate-800 leading-snug">${q.text}</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              ${OPTIONS.map(opt => {
+                const isSel = selected === opt.value;
+                return `
+                  <button type="button" data-list-q="${q.id}" data-list-val="${opt.value}" class="touch-btn px-3 py-2.5 rounded-xl border text-left transition flex items-center gap-2 ${
+                    isSel
+                      ? 'border-brand-600 bg-brand-50 text-brand-900 font-semibold'
+                      : 'border-slate-200 bg-slate-50/50 text-slate-700 hover:border-brand-300'
+                  }">
+                    <span class="w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
+                      isSel ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+                    }">${opt.value}</span>
+                    <span class="text-xs leading-tight">${opt.short}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectAnswer(questionId, value, fromStepMode) {
+      state.answers[questionId] = value;
+      saveState();
+      updateProgressUI();
+
+      if (fromStepMode) {
+        renderStepQuestion();
+        clearTimeout(autoAdvanceTimer);
+        if (state.autoAdvance) {
+          if (state.currentIndex < QUESTIONS.length - 1) {
+            autoAdvanceTimer = setTimeout(() => {
+              state.currentIndex += 1;
+              saveState();
+              renderStepQuestion();
+            }, 210);
+          } else if (getAnsweredCount() === QUESTIONS.length) {
+            autoAdvanceTimer = setTimeout(() => {
+              finishSurvey();
+            }, 260);
+          }
+        }
+      } else {
+        const card = document.getElementById(`list-q-${questionId}`);
+        if (card) {
+          const q = QUESTIONS.find(item => item.id === questionId);
+          const temp = document.createElement('div');
+          temp.innerHTML = `
+            <div id="list-q-${q.id}" class="bg-white rounded-2xl border border-brand-200 p-4 sm:p-5 transition">
+              <div class="flex items-start gap-2.5 mb-3">
+                <span class="w-7 h-7 rounded-lg bg-brand-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${q.id}</span>
+                <p class="text-sm sm:text-base font-semibold text-slate-800 leading-snug">${q.text}</p>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                ${OPTIONS.map(opt => {
+                  const isSel = value === opt.value;
+                  return `
+                    <button type="button" data-list-q="${q.id}" data-list-val="${opt.value}" class="touch-btn px-3 py-2.5 rounded-xl border text-left transition flex items-center gap-2 ${
+                      isSel
+                        ? 'border-brand-600 bg-brand-50 text-brand-900 font-semibold'
+                        : 'border-slate-200 bg-slate-50/50 text-slate-700 hover:border-brand-300'
+                    }">
+                      <span class="w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
+                        isSel ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+                      }">${opt.value}</span>
+                      <span class="text-xs leading-tight">${opt.short}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+          card.replaceWith(temp.firstElementChild);
+        }
+      }
+    }
+
+    function finishSurvey() {
+      const unansweredIdx = getFirstUnansweredIndex();
+      if (unansweredIdx !== -1) {
+        const missingCount = QUESTIONS.length - getAnsweredCount();
+        showToast(`Осталось ответить на ${missingCount} вопр. (вопрос №${QUESTIONS[unansweredIdx].id})`, 'warning');
+        if (state.mode === 'step') {
+          state.currentIndex = unansweredIdx;
+          renderStepQuestion();
+        } else {
+          const el = document.getElementById(`list-q-${QUESTIONS[unansweredIdx].id}`);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.classList.add('ring-2', 'ring-amber-400');
+            setTimeout(() => el.classList.remove('ring-2', 'ring-amber-400'), 1800);
+          }
+        }
+        return;
+      }
+      state.completedAt = new Date().toISOString();
+      saveState();
+      setView('results');
+    }
+
+    // =========================================================================
+    // CLEAN RESULTS RENDERING (Overall colored level + 5 scales with scores)
+    // =========================================================================
+    function renderResults() {
+      const res = computeResults();
+
+      document.getElementById('result-date-label').textContent = `Результат · ${formatDateRu(state.completedAt)}`;
+
+      const heroBg = document.getElementById('result-hero-bg');
+      heroBg.className = `px-5 py-6 sm:px-8 sm:py-8 bg-gradient-to-br ${res.overall.gradient} text-white`;
+      document.getElementById('overall-level-title').textContent = res.overall.title;
+      document.getElementById('overall-level-desc').textContent = res.overall.desc;
+      document.getElementById('overall-score-num').textContent = res.totalScore;
+      document.getElementById('overall-score-badge').textContent = `${res.totalPct}%`;
+
+      const barsEl = document.getElementById('scales-bars-container');
+      barsEl.innerHTML = res.scaleResults.map(s => `
+        <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-50/90 border border-slate-100">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.color}"></span>
+              <span class="text-[13px] sm:text-base font-bold text-slate-800 leading-tight">${s.name}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${s.level.badgeClass}">${s.level.label}</span>
+              <span class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums min-w-[1.5rem] text-right">${s.score}</span>
+            </div>
+          </div>
+          <div class="h-2.5 bg-slate-200/80 rounded-full overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500" style="width:${s.pct}%; background:${s.color}"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // CLEAN 1-PAGE PDF EXPORT (supports Android WebView Bridge + html2pdf + print)
+    // =========================================================================
+    async function exportResultsToPDF() {
+      const btn = document.getElementById('download-pdf-btn');
+      const btnText = document.getElementById('pdf-btn-text');
+      const originalText = btnText.textContent;
+
+      // Native Android WebView APK print-to-PDF bridge (works 100% offline!)
+      if (window.AndroidBridge && typeof window.AndroidBridge.printPage === 'function') {
+        window.AndroidBridge.printPage();
+        return;
+      }
+
+      btn.disabled = true;
+      btnText.textContent = 'Создаём PDF...';
+
+      try {
+        if (typeof html2pdf === 'undefined') {
+          window.print();
+          return;
+        }
+
+        const res = computeResults();
+        const dateStr = formatDateRu(state.completedAt);
+
+        const host = document.getElementById('pdf-render-host');
+        host.innerHTML = `
+          <div id="pdf-document" style="width: 740px; margin: 0 auto; padding: 16px; background: #ffffff; color: #0f172a; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.45;">
+            <div style="background: ${res.overall.pdfBg}; color: #ffffff; border-radius: 16px; padding: 24px 28px; margin-bottom: 22px;">
+              <div style="font-size: 11px; font-weight: 600; opacity: 0.88; margin-bottom: 6px;">
+                Опросник «Проявления буллинга у студентов» · ${escapeHtml(dateStr)}
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px;">
+                <div style="flex: 1;">
+                  <div style="font-size: 24px; font-weight: 800; margin-bottom: 6px;">${escapeHtml(res.overall.title)}</div>
+                  <div style="font-size: 12.5px; opacity: 0.92;">${escapeHtml(res.overall.desc)}</div>
+                </div>
+                <div style="background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.28); border-radius: 14px; padding: 14px 20px; text-align: center; min-width: 120px;">
+                  <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.88;">Общий балл</div>
+                  <div style="font-size: 28px; font-weight: 800; line-height: 1.15; margin-top: 2px;">${res.totalScore} <span style="font-size: 14px; font-weight: 600;">/ 90</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div style="font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 14px;">Результаты по шкалам</div>
+            <div>
+              ${res.scaleResults.map(s => `
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 18px; margin-bottom: 12px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span style="font-size: 14px; font-weight: 700; color: #1e293b;">${s.num}. ${escapeHtml(s.name)}</span>
+                    <span style="font-size: 14px; font-weight: 800; color: #0f172a;">${s.score} &nbsp;·&nbsp; <span style="color: ${s.level.hex};">${escapeHtml(s.level.label)}</span></span>
+                  </div>
+                  <div style="height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden;">
+                    <div style="height: 100%; width: ${s.pct}%; background: ${s.color}; border-radius: 99px;"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        const element = document.getElementById('pdf-document');
+        const dateSlug = new Date().toISOString().slice(0, 10);
+        const opt = {
+          margin: [10, 10, 10, 10],
+          filename: `Результат_опросника_${dateSlug}.pdf`,
+          image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        await html2pdf().set(opt).from(element).save();
+        host.innerHTML = '';
+        showToast('PDF-файл успешно сохранён', 'success');
+      } catch (err) {
+        showToast('Открываем системное сохранение в PDF', 'warning');
+        window.print();
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = originalText;
+      }
+    }
+
+    // =========================================================================
+    // EVENTS
+    // =========================================================================
+    function initEvents() {
+      document.getElementById('start-survey-btn').addEventListener('click', () => {
+        if (getAnsweredCount() === QUESTIONS.length) {
+          setView('results');
+          return;
+        }
+        const firstUnanswered = getFirstUnansweredIndex();
+        if (firstUnanswered !== -1) state.currentIndex = firstUnanswered;
+        setView('survey');
+      });
+
+      document.getElementById('survey-home-btn').addEventListener('click', () => setView('intro'));
+
+      document.getElementById('survey-reset-btn').addEventListener('click', () => {
+        openConfirmModal('Сбросить ответы?', 'Все текущие ответы будут очищены, и опрос начнётся с первого вопроса.', () => {
+          state.answers = {};
+          state.currentIndex = 0;
+          state.completedAt = null;
+          clearSavedState();
+          setView('intro');
+          showToast('Ответы сброшены', 'info');
+        });
+      });
+
+      document.getElementById('modal-cancel-btn').addEventListener('click', closeConfirmModal);
+      document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+        const fn = pendingModalAction;
+        closeConfirmModal();
+        if (typeof fn === 'function') fn();
+      });
+      document.getElementById('confirm-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'confirm-modal') closeConfirmModal();
+      });
+
+      document.getElementById('mode-step-btn').addEventListener('click', () => {
+        state.mode = 'step';
+        saveState();
+        renderSurvey();
+      });
+      document.getElementById('mode-list-btn').addEventListener('click', () => {
+        state.mode = 'list';
+        saveState();
+        renderSurvey();
+      });
+
+      document.getElementById('auto-advance-toggle').addEventListener('change', (e) => {
+        state.autoAdvance = e.target.checked;
+        saveState();
+      });
+
+      document.getElementById('question-dots').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-jump-idx]');
+        if (!btn) return;
+        state.currentIndex = Number(btn.dataset.jumpIdx);
+        saveState();
+        renderStepQuestion();
+      });
+
+      document.getElementById('step-options').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-option-val]');
+        if (!btn) return;
+        const val = Number(btn.dataset.optionVal);
+        selectAnswer(QUESTIONS[state.currentIndex].id, val, true);
+      });
+
+      document.getElementById('all-questions-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-list-q]');
+        if (!btn) return;
+        selectAnswer(Number(btn.dataset.listQ), Number(btn.dataset.listVal), false);
+      });
+
+      const goPrev = () => {
+        if (state.currentIndex > 0) {
+          state.currentIndex -= 1;
+          saveState();
+          renderStepQuestion();
+        }
+      };
+      const goNext = () => {
+        if (state.currentIndex < QUESTIONS.length - 1) {
+          state.currentIndex += 1;
+          saveState();
+          renderStepQuestion();
+        } else {
+          finishSurvey();
+        }
+      };
+
+      document.getElementById('prev-q-btn').addEventListener('click', goPrev);
+      document.getElementById('next-q-btn').addEventListener('click', goNext);
+      document.getElementById('list-finish-btn').addEventListener('click', finishSurvey);
+
+      document.addEventListener('keydown', (e) => {
+        if (state.view !== 'survey' || state.mode !== 'step') return;
+        if (['0', '1', '2', '3'].includes(e.key)) {
+          selectAnswer(QUESTIONS[state.currentIndex].id, Number(e.key), true);
+        } else if (e.key === 'ArrowLeft') {
+          goPrev();
+        } else if (e.key === 'ArrowRight') {
+          goNext();
+        }
+      });
+
+      document.getElementById('download-pdf-btn').addEventListener('click', exportResultsToPDF);
+      document.getElementById('edit-answers-btn').addEventListener('click', () => setView('survey'));
+      document.getElementById('retake-btn').addEventListener('click', () => {
+        openConfirmModal('Начать новый опрос?', 'Текущие результаты будут очищены для следующего респондента.', () => {
+          state.answers = {};
+          state.currentIndex = 0;
+          state.completedAt = null;
+          clearSavedState();
+          setView('intro');
+        });
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initEvents();
+      setView('intro');
+    });
+  </script>
+</body>
+</html>
